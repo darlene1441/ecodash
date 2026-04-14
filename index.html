@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hedgehog Eco Dash</title>
+    <style>
+        :root {
+            --green: #27AE60; --blue: #3498DB; --red: #E74C3C;
+            --bg: #FAFAFA; --text: #2D3436;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #DFF3FF 0%, #EEF4FF 30%, #F7FBFF 100%); color: var(--text); display: grid; place-items: center; overflow: hidden; }
+
+        .app-shell { width: min(420px, 100%); height: min(860px, 96vh); background: #F8FBFF; border-radius: 44px; box-shadow: 0 30px 80px rgba(15, 23, 42, 0.16); overflow: hidden; position: relative; }
+        .status-bar { width: 100%; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #566679; background: rgba(255,255,255,0.92); }
+        .screen { display: none; width: 100%; height: calc(100% - 48px); padding: 18px 20px 20px; flex-direction: column; justify-content: flex-start; align-items: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .active { display: flex; }
+
+        /* Auth Screen */
+        .auth-container { justify-content: center; align-items: center; text-align: center; }
+        input { width: 100%; padding: 15px; margin: 10px 0; border: 1px solid #DDD; border-radius: 8px; }
+        .btn { width: 100%; padding: 15px; background: var(--green); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        /* Dashboard Screen */
+
+        .dashboard { width: min(420px, 100%); max-width: 420px; background: linear-gradient(180deg, #FFFFFF 0%, #F5F7FF 100%); border-radius: 36px; box-shadow: 0 30px 70px rgba(15, 23, 42, 0.12); padding: 24px; display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+        .top-bar { display: flex; justify-content: center; }
+        .app-icon { width: 68px; height: 68px; border-radius: 22px; background: #121212; display: grid; place-items: center; color: white; font-size: 1.8rem; box-shadow: 0 18px 36px rgba(0,0,0,0.16); }
+        .section-title { margin-top: 8px; font-size: 0.98rem; font-weight: 800; color: #1F2937; }
+        .module-text { display: flex; flex-direction: column; gap: 8px; }
+        .hero-card { width: 100%; max-width: 320px; aspect-ratio: 1/1; margin: 0 auto; background: white; border-radius: 32px; display: grid; place-items: center; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08); }
+        .hero-card .mascot { font-size: 5rem; }
+        .primary-btn { width: 100%; max-width: 320px; margin: 0 auto; padding: 18px 24px; background: #00C853; color: white; border: none; border-radius: 18px; font-size: 1.05rem; font-weight: 700; cursor: pointer; box-shadow: 0 14px 22px rgba(0, 200, 83, 0.22); }
+        .action-buttons { display: grid; gap: 14px; }
+        .secondary-btn { width: 100%; padding: 16px 18px; background: white; border: 1px solid #E4E9F2; border-radius: 18px; color: #283046; font-weight: 700; cursor: pointer; }
+        .bottom-bar { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #F3F6FF; border-radius: 22px; padding: 16px 20px; color: #2D3A58; font-weight: 700; }
+        .streak { display: inline-flex; align-items: center; gap: 10px; }
+        .points { display: inline-flex; align-items: center; gap: 10px; color: #FFB300; }
+
+        .profile-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .profile-header h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+        .icon-btn { border: none; background: #E8F1FF; color: #1A3353; width: 42px; height: 42px; border-radius: 14px; cursor: pointer; font-size: 1.1rem; }
+        .profile-card { background: white; border-radius: 28px; padding: 20px; box-shadow: 0 18px 32px rgba(15, 23, 42, 0.08); }
+        .profile-row { display: flex; gap: 16px; align-items: center; }
+        .avatar { width: 72px; height: 72px; border-radius: 24px; background: #FFF1D6; display: grid; place-items: center; font-size: 2.4rem; }
+        .profile-name { font-size: 1.25rem; font-weight: 800; margin-bottom: 6px; }
+        .profile-subtitle { font-size: 0.95rem; color: #677385; }
+        .profile-meta { display: flex; gap: 12px; margin-top: 18px; }
+        .meta-pill { background: #E8F1FF; color: #1A3353; padding: 10px 16px; border-radius: 999px; font-weight: 700; }
+        .points-pill { background: #FFE3B8; color: #7A5100; }
+        .achievements-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+        .achievement-card { background: white; border-radius: 26px; padding: 18px; display: flex; gap: 14px; align-items: center; box-shadow: 0 18px 32px rgba(15, 23, 42, 0.06); }
+        .achievement-icon { width: 44px; height: 44px; border-radius: 16px; background: #FFF9E8; display: grid; place-items: center; font-size: 1.25rem; }
+        .achievement-title { font-weight: 800; font-size: 0.98rem; margin-bottom: 6px; }
+        .achievement-subtitle { font-size: 0.82rem; color: #677385; line-height: 1.4; }
+        .streak-card { background: white; border-radius: 28px; padding: 18px; box-shadow: 0 18px 32px rgba(15, 23, 42, 0.06); margin-top: 18px; }
+        .card-title { font-weight: 800; margin-bottom: 14px; }
+        .streak-chart { width: 100%; height: 140px; }
+        .chart-labels { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94A5C5; margin-top: 10px; }
+        .suggest-card { background: #E6FFEA; border-radius: 24px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; margin-top: 18px; box-shadow: 0 18px 32px rgba(15, 23, 42, 0.05); }
+        .suggest-text { color: #475569; font-size: 0.95rem; margin-top: 6px; }
+        .suggest-arrow { font-size: 1.5rem; color: #0F5132; }
+        .modules-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+        .module-card { background: white; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 30px rgba(15, 23, 42, 0.06); }
+        .module-image { width: 100%; aspect-ratio: 4 / 3; background: #EEF4FF; border-radius: 20px; display: grid; place-items: center; font-size: 2rem; }
+        .module-title { font-weight: 800; margin-bottom: 6px; }
+        .module-subtitle { font-size: 0.82rem; color: #677385; line-height: 1.4; }
+        .explore-btn { width: 100%; padding: 12px 0; background: #F6F9FF; border: none; border-radius: 16px; color: #0F4C7D; font-weight: 700; cursor: pointer; }
+        .tip-card { background: #FFF9E8; border-radius: 24px; padding: 16px; margin-top: 12px; box-shadow: 0 14px 28px rgba(15, 23, 42, 0.05); }
+        .tip-title { font-weight: 800; margin-bottom: 6px; }
+        .tip-text { color: #475569; font-size: 0.92rem; line-height: 1.5; }
+        .access-card { background: white; border-radius: 24px; padding: 16px; box-shadow: 0 14px 28px rgba(15, 23, 42, 0.05); margin-top: 12px; }
+        .access-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; color: #2F4369; font-weight: 700; }
+        .text-slider { width: 100px; accent-color: #00C853; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #E4E9F2; border-radius: 34px; transition: .2s; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .2s; }
+        input:checked + .slider { background-color: #00C853; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .settings-card { background: white; border-radius: 22px; padding: 16px 18px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 14px 28px rgba(15, 23, 42, 0.05); cursor: pointer; }
+        .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.32); z-index: 20; }
+        .overlay.active { display: flex; }
+        .overlay-card { width: min(380px, 100%); background: white; border-radius: 28px; padding: 22px; box-shadow: 0 28px 66px rgba(15, 23, 42, 0.18); }
+        .overlay-card h3 { margin: 0 0 12px; font-size: 1.1rem; }
+        .overlay-card p { margin: 0 0 18px; color: #475569; line-height: 1.6; }
+        .overlay-close { width: 100%; padding: 12px; border: none; border-radius: 18px; background: #F1F5F9; color: #0F172A; font-weight: 700; cursor: pointer; }
+        .bottom-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+        .nav-item { background: white; border: none; border-radius: 18px; padding: 14px 0; font-weight: 700; color: #344054; cursor: pointer; }
+        .nav-item.active { background: #E7F6FF; color: #0B4D76; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .stats { font-weight: bold; font-size: 1.2rem; }
+        .game-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .item-card { width: 80%; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; margin: 20px 0; }
+        .item-emoji { font-size: 5rem; display: block; }
+        .item-name { font-size: 1.2rem; font-weight: bold; margin-top: 10px; }
+        .bins { display: flex; gap: 10px; width: 100%; }
+        .bin { flex: 1; padding: 15px 5px; border-radius: 12px; border: 2px solid #EEE; background: white; text-align: center; cursor: pointer; }
+        .bin-bio { border-color: var(--green); }
+        .bin-recycle { border-color: var(--blue); }
+        .bin-non { border-color: var(--red); }
+        .bin span { display: block; font-size: 1.5rem; }
+        .bin label { font-size: 0.7rem; font-weight: bold; text-transform: uppercase; }
+        .feedback { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 20px; color: white; font-weight: bold; opacity: 0; transition: 0.3s; }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="status-bar"><span>9:41</span><span>Eco Dash</span><span>🔋</span></div>
+        <div id="authScreen" class="screen active auth-container">
+        <h1>🦔 Eco Dash</h1>
+        <p>Log in to start sorting!</p>
+        <input type="email" placeholder="Email" id="email">
+        <input type="password" placeholder="Password" id="password">
+        <button class="btn" onclick="login()">START GAME</button>
+    </div>
+
+    <div id="dashboardScreen" class="screen">
+        <div class="dashboard">
+            <div class="top-bar">
+                <div class="app-icon">◇</div>
+            </div>
+            <div class="hero-card">
+                <div class="mascot">🦔</div>
+            </div>
+            <button class="primary-btn" onclick="startGame()">Play Eco Dash!</button>
+            <div class="action-buttons">
+                <button class="secondary-btn" onclick="openLearn()">Learn</button>
+                <button class="secondary-btn" onclick="openProfile()">Profile</button>
+            </div>
+            <div class="bottom-bar">
+                <div class="streak">⭐ 7 Day Streak!</div>
+                <div class="points">1250</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="learnScreen" class="screen">
+        <div class="dashboard">
+            <div class="profile-header">
+                <h2>Learn & Settings</h2>
+                <button class="icon-btn" onclick="showPopup('Learning Help','Explore learning modules and improve your eco skills.')">📚</button>
+            </div>
+            <div class="section-title">Educational Modules</div>
+            <div class="modules-row">
+                <div class="module-card">
+                    <div class="module-image">♻️</div>
+                    <div class="module-text">
+                        <div class="module-title">Recycling Basics</div>
+                        <div class="module-subtitle">Learn the fundamentals of recycling and common recyclable materials.</div>
+                    </div>
+                    <button class="explore-btn" onclick="showPopup('Recycling Basics','Learn the fundamentals of recycling and common recyclable materials.')">Explore</button>
+                </div>
+                <div class="module-card">
+                    <div class="module-image">🌱</div>
+                    <div class="module-text">
+                        <div class="module-title">Compost Care</div>
+                        <div class="module-subtitle">Master how to compost food scraps, yard waste, and paper towels.</div>
+                    </div>
+                    <button class="explore-btn" onclick="showPopup('Compost Care','Master how to compost food scraps, yard waste, and paper towels.')">Explore</button>
+                </div>
+            </div>
+
+            <div class="section-title">Quick Tips</div>
+            <div class="tip-card">
+                <div class="tip-title">Recycle Right!</div>
+                <div class="tip-text">Always rinse containers and check labels for recycling symbols.</div>
+            </div>
+            <div class="tip-card">
+                <div class="tip-title">Compost Power!</div>
+                <div class="tip-text">Food scraps, yard waste, and paper towels can all be composted.</div>
+            </div>
+
+            <div class="section-title">Accessibility Options</div>
+            <div class="access-card">
+                <div class="access-row">
+                    <span>Text Size</span>
+                    <input type="range" min="12" max="24" value="16" class="text-slider" />
+                </div>
+                <div class="access-row">
+                    <span>High Contrast Mode</span>
+                    <label class="switch"><input type="checkbox" onchange="toggleContrast(this.checked)"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div class="section-title">App Settings</div>
+            <div class="settings-card" onclick="showPopup('Notifications','Toggle your in-app notifications and reminders here.')">
+                <span>Notifications</span>
+                <span>On</span>
+            </div>
+            <div class="settings-card" onclick="showPopup('Privacy Policy','Read our privacy policy and understand how your data is protected.')">
+                <span>Privacy Policy</span>
+                <span>›</span>
+            </div>
+            <div class="settings-card" onclick="showPopup('About Hedgehog Eco Dash','Discover the mission, features, and values behind our app.')">
+                <span>About Hedgehog Eco Dash</span>
+                <span>›</span>
+            </div>
+
+            <button class="primary-btn" onclick="openDashboard()">Back to Play</button>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-nav="play" onclick="openDashboard()">Play</button>
+                <button class="nav-item" data-nav="learn" onclick="openLearn()">Learn</button>
+                <button class="nav-item" data-nav="profile" onclick="openProfile()">Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="profileScreen" class="screen">
+        <div class="dashboard">
+            <div class="profile-header">
+                <h2>Profile</h2>
+                <button class="icon-btn" onclick="showPopup('Profile Settings','Update your account, progress, and personal preferences.')">⚙️</button>
+            </div>
+            <div class="profile-card">
+                <div class="profile-row">
+                    <div class="avatar">🦔</div>
+                    <div>
+                        <div class="profile-name">Eco Hedgehog</div>
+                        <div class="profile-subtitle">Good to see you!</div>
+                    </div>
+                </div>
+                <div class="profile-meta">
+                    <div class="meta-pill">Level 5</div>
+                    <div class="meta-pill points-pill">1250</div>
+                </div>
+            </div>
+
+            <div class="achievements-grid">
+                <div class="achievement-card">
+                    <div class="achievement-icon">⭐</div>
+                    <div>
+                        <div class="achievement-title">Sorting Star</div>
+                        <div class="achievement-subtitle">Successfully sorted 100 items.</div>
+                    </div>
+                </div>
+                <div class="achievement-card">
+                    <div class="achievement-icon">📘</div>
+                    <div>
+                        <div class="achievement-title">Recycle Master</div>
+                        <div class="achievement-subtitle">Completed all plastic recycling lessons.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="streak-card">
+                <div class="card-title">Weekly Streak</div>
+                <svg viewBox="0 0 300 120" class="streak-chart">
+                    <path d="M24 90 L78 74 L132 66 L186 56 L240 44" stroke="#00C853" stroke-width="6" fill="none" stroke-linecap="round" />
+                    <circle cx="24" cy="90" r="5" fill="#00C853" />
+                    <circle cx="78" cy="74" r="5" fill="#00C853" />
+                    <circle cx="132" cy="66" r="5" fill="#00C853" />
+                    <circle cx="186" cy="56" r="5" fill="#00C853" />
+                    <circle cx="240" cy="44" r="5" fill="#00C853" />
+                </svg>
+                <div class="chart-labels">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+            </div>
+
+            <div class="suggest-card">
+                <div>
+                    <div class="card-title">Compost Corner</div>
+                    <div class="suggest-text">Learn about composting food scraps.</div>
+                </div>
+                <div class="suggest-arrow">›</div>
+            </div>
+
+            <button class="primary-btn" onclick="startGame()">Continue Game</button>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-nav="play" onclick="openDashboard()">Play</button>
+                <button class="nav-item" data-nav="learn" onclick="openLearn()">Learn</button>
+                <button class="nav-item active" data-nav="profile" onclick="openProfile()">Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameScreen" class="screen">
+        <div class="header">
+            <div class="stats">SCORE: <span id="score">0</span></div>
+            <div class="stats">TIME: <span id="timer">30</span>s</div>
+        </div>
+
+        <div class="game-area">
+            <div class="mascot">🦔</div>
+            <div class="item-card" id="itemCard">
+                <span class="item-emoji" id="displayEmoji">🍎</span>
+                <span class="item-name" id="displayName">Apple Core</span>
+            </div>
+        </div>
+
+        <div class="bins">
+            <div class="bin bin-bio" onclick="check('BIO')"><span>🌱</span><label>Bio</label></div>
+            <div class="bin bin-recycle" onclick="check('RECYCLE')"><span>♻️</span><label>Recycle</label></div>
+            <div class="bin bin-non" onclick="check('NON')"><span>🗑️</span><label>Non-Bio</label></div>
+        </div>
+        </div>
+    </div>
+
+    <div id="popupOverlay" class="overlay" onclick="closePopup(event)">
+        <div class="overlay-card">
+            <h3></h3>
+            <p></p>
+            <button class="overlay-close" onclick="closePopup(event)">Close</button>
+        </div>
+    </div>
+
+    <div id="fb" class="feedback"></div>
+
+    <script>
+        const items = [
+            { name: "Apple Core", type: "BIO", emoji: "🍎" },
+            { name: "Plastic Bottle", type: "RECYCLE", emoji: "🧴" },
+            { name: "Styrofoam", type: "NON", emoji: "🥡" },
+            { name: "Banana Peel", type: "BIO", emoji: "🍌" },
+            { name: "Paper Box", type: "RECYCLE", emoji: "📦" },
+            { name: "Plastic Bag", type: "NON", emoji: "🛍️" }
+        ];
+
+        const screenIds = ['authScreen', 'dashboardScreen', 'learnScreen', 'profileScreen', 'gameScreen'];
+
+        function showScreen(screenId, navTab = null) {
+            screenIds.forEach(id => {
+                document.getElementById(id).classList.toggle('active', id === screenId);
+            });
+            setActiveNav(navTab);
+        }
+
+        function login() {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if (email && password) {
+                showScreen('dashboardScreen', null);
+            } else {
+                showPopup('Login Required', 'Please enter your email and password to continue.');
+            }
+        }
+
+        function setActiveNav(tab) {
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.nav === tab);
+            });
+        }
+
+        function openProfile() {
+            showScreen('profileScreen', 'profile');
+        }
+
+        function openDashboard() {
+            showScreen('dashboardScreen', 'play');
+        }
+
+        function openLearn() {
+            showScreen('learnScreen', 'learn');
+        }
+
+        function toggleContrast(enabled) {
+            document.body.style.filter = enabled ? 'contrast(1.2)' : 'none';
+        }
+
+        function showPopup(title, message) {
+            const overlay = document.getElementById('popupOverlay');
+            overlay.querySelector('h3').innerText = title;
+            overlay.querySelector('p').innerText = message;
+            overlay.classList.add('active');
+        }
+
+        function closePopup(event) {
+            if (event.target.id === 'popupOverlay' || event.target.classList.contains('overlay-close')) {
+                document.getElementById('popupOverlay').classList.remove('active');
+            }
+        }
+
+        let score = 0;
+        let timeLeft = 30;
+        let currentItem = {};
+        let gameTick = null;
+        let gameActive = false;
+
+        function startGame() {
+            if (!gameActive) {
+                gameActive = true;
+                score = 0;
+                timeLeft = 30;
+                document.getElementById('score').innerText = score;
+            }
+            showScreen('gameScreen', null);
+            nextItem();
+            if (!gameTick) {
+                document.getElementById('timer').innerText = timeLeft;
+                gameTick = setInterval(() => {
+                    timeLeft--;
+                    document.getElementById('timer').innerText = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(gameTick);
+                        gameTick = null;
+                        gameActive = false;
+                        showPopup('Game Over', `Your score is ${score}. Return to the dashboard to play again.`);
+                        showScreen('dashboardScreen', 'play');
+                    }
+                }, 1000);
+            }
+        }
+
+        function nextItem() {
+            currentItem = items[Math.floor(Math.random() * items.length)];
+            document.getElementById('displayName').innerText = currentItem.name;
+            document.getElementById('displayEmoji').innerText = currentItem.emoji;
+        }
+
+        function check(choice) {
+            const fb = document.getElementById('fb');
+            if(choice === currentItem.type) {
+                score += 10;
+                document.getElementById('score').innerText = score;
+                showFeedback("Correct! +10", "#27AE60");
+            } else {
+                showFeedback("Wrong Bin!", "#E74C3C");
+            }
+            nextItem();
+        }
+
+        function showFeedback(msg, color) {
+            const fb = document.getElementById('fb');
+            fb.innerText = msg;
+            fb.style.backgroundColor = color;
+            fb.style.opacity = "1";
+            setTimeout(() => fb.style.opacity = "0", 800);
+        }
+    </script>
+</body>
+</html>
